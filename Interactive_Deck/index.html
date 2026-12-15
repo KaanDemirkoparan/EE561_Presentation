@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Single-Phase PFC Rectifiers — EE561</title>
+<link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="pfc.css">
+</head>
+<body>
+<div id="deck">
+<div id="progress"></div>
+
+<!-- =========================================================== KAAN DEMIRKOPARAN · Single-phase PFC rectifiers -->
+
+<section class="slide title-slide no-chrome" data-part="1" data-min="0.5" data-title="Title">
+  <div class="tlogos"><img class="odtu" src="img/odtu_logo.svg" alt="ODTÜ — Middle East Technical University"><img class="pl" src="img/powerlab_logo.png" alt="METU PowerLab"></div>
+  <div class="tcenter">
+    <div class="course">EE561</div>
+    <div class="cname">Advanced Static Power Conversion</div>
+    <div class="topic">Single-Phase Power Factor Correction Rectifiers</div>
+    <div class="sub">From a peaky diode bridge to a GaN totem pole</div>
+    <div class="by">Prepared by Kaan Demirkoparan</div>
+  </div>
+  <div class="tfoot"><span>Department of Electrical and Electronics Engineering · METU PowerLab</span><span>Fall 2026</span></div>
+  <aside class="notes">
+    <p><b>30 s.</b> Every plot in this deck is computed live in the browser. Press <b>N</b> for these notes, <b>O</b> for the index, <b>L</b> for reading notes.</p>
+    <p class="say">“Every laptop charger, server and EV charger plugged into a wall has the same problem: a diode bridge draws its current in short spikes. Today we fix it.”</p>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Introduction" data-min="0.5" data-title="Textbooks and resources">
+  <div class="sh"><div><h2>Textbooks and Resources</h2></div></div>
+  <div class="body cols-2" style="align-content:start">
+    <div class="stack">
+      <h3>Textbook and handbook</h3>
+      <ul>
+        <li>Erickson &amp; Maksimović, <i>Fundamentals of Power Electronics</i>, 2nd ed., Ch. 16 (power and harmonics) and Ch. 18 (PWM rectifiers)</li>
+        <li><a href="https://www.onsemi.com/pub/Collateral/HBD853-D.pdf">onsemi HBD853</a>, <i>Power Factor Correction Handbook</i></li>
+        <li><a href="https://onsemi.com/download/application-notes/pdf/and8123-d.pdf">onsemi AND8123</a>: PFC in critical conduction mode</li>
+      </ul>
+      <h3 style="margin-top:14px">Papers</h3>
+      <ul>
+        <li>Huber, Jang, Jovanović, “Performance evaluation of bridgeless PFC boost rectifiers,” IEEE TPEL, 2008</li>
+        <li>Chen, Davari, Wang, “Single-phase bridgeless PFC topology derivation and performance benchmarking,” IEEE TPEL, 2020</li>
+      </ul>
+    </div>
+    <div class="stack">
+      <h3>Reference designs</h3>
+      <ul>
+        <li><a href="https://www.ti.com/tool/TIDA-010062">TI TIDA-010062</a>: 1 kW GaN CCM totem pole + LLC (server PSU)</li>
+        <li><a href="https://www.ti.com/tool/TIDA-010203">TI TIDA-010203</a>: 4 kW totem pole, C2000 + GaN</li>
+        <li><a href="https://www.infineon.com/cms/en/product/evaluation-boards/eval_2500w_pfc_gan_a/">Infineon EVAL_2500W_PFC_GAN_A</a>: 2.5 kW CoolGaN totem pole</li>
+      </ul>
+      <h3 style="margin-top:14px">Simulation</h3>
+      <ul>
+        <li><a href="https://docs.plexim.com/plecs-demos/power-supplies/totem-pole-bridgeless-boost-pfc-converter/">PLECS demo</a>: totem-pole bridgeless boost PFC</li>
+        <li>This deck: every plot is a live model, see the repository README</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes"><p><b>30 s.</b> This talk continues the boost-PFC case study at the end of the instructor’s <i>Control and Modelling</i> module (slides 38–40, “see Chapter 18 of Erickson”). Erickson Ch. 18 is the reading; the onsemi handbook is the practical companion (controller ICs, CCM vs CrCM). The three-phase case, the Vienna rectifier, is Metin’s talk, so everything here is single-phase.</p></aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Introduction" data-min="1" data-title="Roadmap">
+  <div class="sh"><div><div class="kicker"><b>Single-phase PFC</b></div><h2>Roadmap: five questions</h2></div></div>
+  <div class="body" style="grid-template-rows:auto auto; gap:40px; align-content:center">
+    <div class="road">
+      <div class="rc acc"><span class="n">Part 1</span><span class="t">Why PFC?</span><p>What the diode bridge does to the line, and the rules</p></div>
+      <div class="rc"><span class="n">Part 2</span><span class="t">The boost PFC</span><p>A converter that looks like a resistor</p></div>
+      <div class="rc"><span class="n">Part 3</span><span class="t">Control</span><p>Two loops, a multiplier, and why one loop must be slow</p></div>
+      <div class="rc"><span class="n">Part 4</span><span class="t">Modes &amp; design</span><p>CCM, CrCM, DCM; sizing L and C</p></div>
+      <div class="rc"><span class="n">Part 5</span><span class="t">Bridgeless</span><p>Totem pole, GaN, and the zero crossing</p></div>
+    </div>
+    <div class="callout" style="font-size:28px">After this talk you can <b>size a 1 kW boost PFC</b> (L, C), <b>pick its voltage-loop bandwidth</b>, and <b>explain why server supplies use GaN totem poles</b>.</div>
+  </div>
+  <aside class="notes"><p><b>1 min.</b> Five parts, each about 8 minutes. Parts 1–2 are the physics, part 3 is the control (it builds on the averaged models of the instructor’s module), part 4 is design numbers, part 5 is where industry is today. The quiz at the end has one numerical design question from part 4.</p></aside>
+</section>
+
+<!-- ================================================================== PART 1 -->
+
+<section class="slide p1" data-part="1" data-section="Part 1 · Why PFC?" data-min="3" data-steps="1" data-title="The diode bridge with a capacitor">
+  <div class="sh"><div><div class="kicker"><b>Part 1 · Why PFC?</b></div><h2>A diode bridge charges its capacitor only near the peak</h2></div></div>
+  <div class="body" data-sim="rect" data-config='{"mode":"wave"}'></div>
+  <aside class="notes">
+    <p><b>3 min.</b> The front end of every cheap power supply: bridge, big capacitor, load. 230 V, 300 W, 330 µF, with a realistic line and EMI-filter inductance (1.5 mH).</p>
+    <ul>
+      <li>Click 0: the capacitor voltage (blue) sits near the peak. The diodes conduct only while |v<sub>g</sub>| is above v<sub>C</sub>.</li>
+      <li>Click 1: the line current. A short pulse each half cycle, about 40° wide: the whole energy of the half cycle comes in during that pulse, so the peak is several times the RMS.</li>
+      <li>Move <b>C</b> up: the pulse gets narrower and taller, PF gets <i>worse</i>. A bigger capacitor is a better DC source and a worse load for the grid.</li>
+      <li>Move <b>P</b> down: the same shape. This is a property of the circuit, not of the power level.</li>
+    </ul>
+    <p class="say">“The grid sees a power factor below 0.6: the wiring carries almost twice the current the load needs.”</p>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 1 · Why PFC?" data-min="3" data-title="Power factor = distortion × displacement">
+  <div class="sh"><div><div class="kicker"><b>Part 1 · Why PFC?</b></div><h2>Power factor = distortion factor × displacement factor</h2>
+    <div class="terms"><b>PF</b> = P / (V<sub>rms</sub> I<sub>rms</sub>) · <b>THD</b> = √(Σ I<sub>n</sub>²) / I<sub>1</sub>, n ≥ 2</div></div></div>
+  <div class="body" style="grid-template-columns: 1fr 470px; gap: 30px">
+    <div data-sim="rect" data-config='{"mode":"spec","w":640,"h":600,"col":290}' style="display:grid"></div>
+    <div class="fcol">
+      <div class="eq">P = V<sub>rms</sub> I<sub>1,rms</sub> cos φ<sub>1</sub></div>
+      <div class="eq" data-step="1">PF = <span style="color:var(--accent)">I<sub>1,rms</sub>/I<sub>rms</sub></span> · cos φ<sub>1</sub></div>
+      <div class="eq" data-step="2"><span style="color:var(--accent)">I<sub>1</sub>/I<sub>rms</sub></span> = 1 / √(1 + THD²)</div>
+      <div class="callout" data-step="3">The diode bridge is almost <b>in phase</b> (cos φ<sub>1</sub> ≈ 1): its poor PF is <b>distortion</b>, not reactive power. A capacitor bank cannot fix it.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>3 min.</b> The bars are the same current as the previous slide (300 W, 330 µF): 3rd, 5th, 7th … all large.</p>
+    <ul>
+      <li>Click 0: with a sine voltage only the fundamental carries average power; harmonics only add RMS current.</li>
+      <li>Click 1: so PF splits into two factors. Distortion factor (red) and displacement factor.</li>
+      <li>Click 2: the distortion factor in terms of THD. THD = 100 % gives PF at most 0.71 even with perfect phase.</li>
+      <li>Click 3: the readouts show cos φ<sub>1</sub> ≈ 0.99 here. The classic power-factor-correction capacitor (for motors) would make this worse. We need to <b>shape</b> the current.</li>
+    </ul>
+    <p>Erickson Ch. 16; onsemi HBD853 Ch. 1.</p>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 1 · Why PFC?" data-min="3" data-title="Harmonic limits: IEC 61000-3-2">
+  <div class="sh"><div><div class="kicker"><b>Part 1 · Why PFC?</b></div><h2>Why we must: IEC 61000-3-2 harmonic limits</h2>
+    <div class="terms"><b>Class A</b>: absolute amperes per harmonic · <b>Class D</b> (PCs, monitors, TVs, 75–600 W): mA per watt</div></div></div>
+  <div class="body" data-sim="iec"></div>
+  <aside class="notes">
+    <p><b>3 min.</b> Equipment up to 16 A per phase on the public low-voltage grid in Europe must meet IEC 61000-3-2; below 75 W there are no limits for most classes.</p>
+    <ul>
+      <li>Diode bridge, Class D, 300 W: the 3rd and 5th are above the black ticks: the supply cannot be sold in Europe.</li>
+      <li>Class D is per watt, so the limit scales with power; at ~600 W it meets the absolute Class A ceiling.</li>
+      <li>Switch to <b>Boost PFC</b>: all bars collapse; that is the rest of the talk.</li>
+    </ul>
+    <p>Other reasons beyond the standard: the outlet’s 16 A limit is on RMS current (PF 0.6 → only ~2.2 kW from a 3.7 kVA outlet); in three-phase buildings the 3rd harmonics of all phases add in the neutral. Limits here: Class A h3 2.30 A, h5 1.14, h7 0.77, h9 0.40, h11 0.33, h13 0.21, then 0.15·15/n; Class D 3.4, 1.9, 1.0, 0.5, 0.35, then 3.85/n mA/W. Check the edition in force before using them in a design.</p>
+  </aside>
+</section>
+
+<!-- ================================================================== PART 2 -->
+
+<section class="slide p1" data-part="1" data-section="Part 2 · The boost PFC" data-min="2.5" data-steps="2" data-title="The ideal rectifier">
+  <div class="sh"><div><div class="kicker"><b>Part 2 · The boost PFC</b></div><h2>The goal: a rectifier that looks like a resistor</h2></div></div>
+  <div class="body" style="grid-template-columns: 1fr 520px; gap: 34px">
+    <div data-sim="ideal" data-config='{"w":880,"h":660}'></div>
+    <div class="fcol">
+      <div class="eq box">i<sub>g</sub>(t) = v<sub>g</sub>(t) / R<sub>e</sub></div>
+      <p>R<sub>e</sub> is the <b>emulated resistance</b>: the controller chooses it to set the power.</p>
+      <div class="eq" data-step="1">P = V<sub>rms</sub><sup>2</sup> / R<sub>e</sub> &nbsp;→&nbsp; PF = 1, THD = 0</div>
+      <div class="callout" data-step="2">But the power is <b>not constant</b>: p(t) swings between 0 and 2P at <b>2ω (100 Hz)</b>. The load wants constant P, so something must store the difference.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>2.5 min.</b> Erickson’s “ideal rectifier”: a loss-free resistor at the AC port, power source at the DC port.</p>
+    <ul>
+      <li>Click 0: the line voltage.</li>
+      <li>Click 1: the current we want: same shape, same phase. 1 kW at 230 V means R<sub>e</sub> = 52.9 Ω. More load → smaller R<sub>e</sub>.</li>
+      <li>Click 2: multiply them. p(t) = 2P sin²ωt = P(1 − cos 2ωt). This is unavoidable in any single-phase unity-PF rectifier (three-phase does not have it: that is why the Vienna rectifier needs no big capacitor for ripple).</li>
+    </ul>
+    <p class="say">“Two consequences follow: a converter that makes the current follow v<sub>g</sub>, and a capacitor that absorbs a 100 Hz energy swing.”</p>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 2 · The boost PFC" data-min="3" data-title="Boost PFC in CCM">
+  <div class="sh"><div><div class="kicker"><b>Part 2 · The boost PFC</b></div><h2>The boost converter: its duty cycle follows the line</h2>
+    <div class="terms">Steady state of a boost in every switching period: V = |v<sub>g</sub>| / (1 − d) &nbsp;⇒&nbsp; <b>d(t) = 1 − |v<sub>g</sub>(t)| / V</b>, needs V &gt; V̂</div></div></div>
+  <div class="body" style="grid-template-columns: 560px 1fr; gap: 24px">
+    <div class="stack" style="gap:14px">
+      <div class="schbox" style="height:300px" data-sim="boostsch"></div>
+      <ul class="small">
+        <li>The bridge rectifies; the <b>boost</b> sees a slowly varying input |v<sub>g</sub>|</li>
+        <li>The <b>inductor current</b> is the line current, so we control it directly</li>
+        <li>V ≈ 400 V: above the 375 V peak of 265 V<sub>rms</sub></li>
+      </ul>
+    </div>
+    <div data-sim="duty" data-config='{"w":580,"h":640,"col":290}' style="display:grid"></div>
+  </div>
+  <aside class="notes">
+    <p><b>3 min.</b> Why boost: its input current is the inductor current, continuous and easy to control; it never needs to stop drawing current except near zero; and 400 V is a good DC bus for the next stage. A buck could not draw current while |v<sub>g</sub>| &lt; V.</p>
+    <ul>
+      <li>The lower plot: d is close to 1 near the zero crossing (almost no input voltage, the switch is on almost all the time) and smallest at the peak (0.19 at 230 V).</li>
+      <li>The upper plot: the average follows the reference; the ripple Δi = |v<sub>g</sub>| d / (L f<sub>sw</sub>) is largest at the line peak (for low line) or where |v<sub>g</sub>| = V/2.</li>
+      <li>Drop the line to 90 V: the current doubles and more. Raise L: less ripple, bigger inductor. Near the zero crossing the ripple is larger than the average: the converter enters DCM there for a moment, even when we call it a CCM design.</li>
+    </ul>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 2 · The boost PFC" data-min="2.5" data-steps="1" data-title="The 2ω ripple and hold-up">
+  <div class="sh"><div><div class="kicker"><b>Part 2 · The boost PFC</b></div><h2>The capacitor absorbs the 100 Hz power swing</h2>
+    <div class="terms">Energy surplus per half cycle ΔE = P / ω &nbsp;=&nbsp; C V ΔV<sub>pp</sub> &nbsp;⇒&nbsp; <b>ΔV<sub>pp</sub> = P / (ω C V)</b> · Hold-up: <b>C ≥ 2 P t<sub>h</sub> / (V² − V<sub>min</sub>²)</b></div></div></div>
+  <div class="body" data-sim="ripple"></div>
+  <aside class="notes">
+    <p><b>2.5 min.</b> Green area = energy into C, red area = energy out of C; they are equal over a half cycle.</p>
+    <ul>
+      <li>1 kW, 560 µF: about 14 V peak-to-peak at 100 Hz, 3.5 % of 400 V. Halve C, double the ripple.</li>
+      <li>Click 1: hold-up. If the line disappears for one cycle (10–20 ms), the capacitor must feed the DC-DC stage until V reaches the lowest voltage that stage accepts. In server supplies this, not the ripple, usually sizes C.</li>
+      <li>Remember this ripple: it is going to enter the voltage controller on the next slides.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ================================================================== PART 3 -->
+
+<section class="slide p1" data-part="1" data-section="Part 3 · Control" data-min="3" data-title="Average current-mode control">
+  <div class="sh"><div><div class="kicker"><b>Part 3 · Control</b></div><h2>Average current-mode control: two loops and a multiplier</h2></div></div>
+  <div class="body" style="grid-template-rows: 1fr auto; gap: 10px">
+    <svg class="bd" viewBox="0 0 1460 560">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink2)"/></marker></defs>
+      <!-- power stage -->
+      <g class="box acc"><rect x="620" y="30" width="480" height="100"/><text x="860" y="80">Boost power stage (bridge, L, S, D, C)</text></g>
+      <path class="ar" d="M410 80 L620 80"/><text class="sig" x="420" y="66">|v<tspan baseline-shift="sub" font-size="12">g</tspan>|</text>
+      <path class="ar" d="M1100 80 L1340 80"/><text class="sig" x="1350" y="86">v</text>
+      <!-- current loop (step 0) -->
+      <g>
+        <circle cx="640" cy="420" r="22" fill="var(--panel)" stroke="var(--ink2)" stroke-width="2"/><text class="nt" x="616" y="404">+</text><text class="nt" x="650" y="398">−</text>
+        <g class="box"><rect x="700" y="390" width="150" height="60"/><text x="775" y="420">G<tspan baseline-shift="sub" font-size="13">i</tspan>(s) PI</text></g>
+        <g class="box"><rect x="910" y="390" width="120" height="60"/><text x="970" y="420">PWM</text></g>
+        <path class="ar" d="M662 420 L700 420"/><path class="ar" d="M850 420 L910 420"/>
+        <path class="ar" d="M970 390 L970 130"/><text class="nt" x="984" y="300">d (gate)</text>
+        <path class="ar" d="M760 130 L760 250 L640 250 L640 398"/><text class="nt" x="660" y="240">i<tspan baseline-shift="sub" font-size="12">L</tspan> sensed</text>
+        <text class="gl" x="700" y="480">CURRENT LOOP · f ≈ f<tspan baseline-shift="sub" font-size="10">sw</tspan>/10 ≈ 5–10 kHz</text>
+      </g>
+      <!-- voltage loop (step 1) -->
+      <g data-step="1">
+        <path class="ar" d="M20 420 L98 420"/><text class="sig" x="28" y="406">V</text><text class="nt" x="44" y="410" style="font-size:12px">ref</text>
+        <circle cx="120" cy="420" r="22" fill="var(--panel)" stroke="var(--ink2)" stroke-width="2"/><text class="nt" x="94" y="404">+</text><text class="nt" x="128" y="458">−</text>
+        <g class="box lv"><rect x="170" y="390" width="150" height="60"/><text x="245" y="420">G<tspan baseline-shift="sub" font-size="13">v</tspan>(s) PI</text></g>
+        <g class="box"><rect x="420" y="390" width="140" height="60"/><text x="490" y="420">A · B · C</text></g>
+        <text class="gl" x="440" y="470">MULTIPLIER</text>
+        <path class="ar" d="M142 420 L170 420"/><path class="ar" d="M320 420 L420 420"/><text class="sig" x="362" y="408">u</text>
+        <path class="ar" d="M560 420 L618 420"/><text class="sig" x="570" y="408">i</text><text class="nt" x="578" y="412" style="font-size:12px">ref</text>
+        <path class="ar" d="M1300 80 L1300 520 L120 520 L120 442"/><circle cx="1300" cy="80" r="5" fill="var(--ink2)"/>
+        <path class="ar" d="M480 80 L480 390"/><circle cx="480" cy="80" r="5" fill="var(--ink2)"/>
+        <text class="gl" x="150" y="500">VOLTAGE LOOP · f<tspan baseline-shift="sub" font-size="10">c</tspan> ≈ 10–20 Hz</text>
+      </g>
+      <!-- feedforward (step 2) -->
+      <g data-step="2">
+        <path class="ar" d="M480 180 L290 180 L290 220"/><circle cx="480" cy="180" r="5" fill="var(--ink2)"/>
+        <g class="box"><rect x="200" y="220" width="180" height="60"/><text x="290" y="250">LPF → 1 / V²<tspan baseline-shift="sub" font-size="12">rms</tspan></text></g>
+        <path class="ar" d="M290 280 L290 340 L450 340 L450 390"/>
+        <text class="gl" x="200" y="300">FEEDFORWARD</text>
+      </g>
+    </svg>
+    <div class="callout" data-step="3"><b>i<sub>ref</sub> = u · |v<sub>g</sub>| / V<sub>rms</sub>²</b>: the shape comes from |v<sub>g</sub>|, the amplitude from the voltage loop. Average input power ≈ u.</div>
+  </div>
+  <aside class="notes">
+    <p><b>3 min.</b> Build it from the inside out.</p>
+    <ul>
+      <li>Click 0, <b>current loop</b>: average current-mode control. A PI compares the sensed inductor current with a reference and sets d. Bandwidth a few kHz: fast enough to follow a 100 Hz rectified sine. (Peak current mode, from the instructor’s module, also works; CrCM controllers use it.)</li>
+      <li>Click 1, <b>voltage loop</b>: a slow PI on the output voltage gives a scalar u = “how much power”. The <b>multiplier</b> gives the reference its shape from |v<sub>g</sub>|. This is the whole trick: the reference is a scaled copy of the line voltage, so the converter emulates R<sub>e</sub>.</li>
+      <li>Click 2, <b>feedforward</b>: divide by V<sub>rms</sub>². Without it, u would set a conductance rather than a power, and the loop gain would change with the line squared (slide 12).</li>
+      <li>Click 3: with all three, the average input power is u. Classic analog controllers (UC3854) and today’s DSP firmware both implement exactly this.</li>
+    </ul>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 3 · Control" data-min="4" data-steps="1" data-title="Voltage-loop bandwidth">
+  <div class="sh"><div><div class="kicker"><b>Part 3 · Control</b></div><h2>Why the voltage loop must be slow</h2>
+    <div class="terms">The 100 Hz ripple on v passes through G<sub>v</sub> into u, then <b>u(t)·|sin ωt|</b> makes a <b>3rd harmonic</b> in i<sub>g</sub> &nbsp;·&nbsp; 3rd harmonic ≈ f<sub>c</sub> / (4·f<sub>line</sub>)</div></div></div>
+  <div class="body" data-sim="vloop"></div>
+  <aside class="notes">
+    <p><b>4 min.</b> The most important trade-off of the talk. Average model, ideal current loop, PI designed for crossover f<sub>c</sub>.</p>
+    <ul>
+      <li>Click 0, f<sub>c</sub> = 10 Hz: the current is nearly a sine, 3rd harmonic ≈ 5 % (5 Hz: ≈ 2.5 %). Real controllers add a pole or a notch at 100 Hz in G<sub>v</sub> and get lower.</li>
+      <li>Drag f<sub>c</sub> to 40–80 Hz: the loop now “sees” the 100 Hz ripple and fights it; u gets a 100 Hz component, i<sub>ref</sub> = u·|sin| becomes a distorted sine. The 3rd harmonic grows roughly in proportion to f<sub>c</sub>. Estimate: relative ripple of u ≈ K<sub>p</sub>ΔV<sub>pp</sub>/(2P) = f<sub>c</sub>/(2f<sub>line</sub>), and half of it appears as the 3rd harmonic.</li>
+      <li>Click 1, a load step 50 → 100 %: now drag f<sub>c</sub> back down. 2 Hz: a slow, deep dip. 10–20 Hz is the compromise every commercial PFC uses.</li>
+    </ul>
+    <p>Fixes if you need both: a notch at 2ω in the voltage sense, or sample v at a fixed point of each half cycle (digital), or feed the load current forward. The deep dip is also why the DC-DC stage behind a PFC must tolerate a wide input range.</p>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 3 · Control" data-min="2" data-title="Input-voltage feedforward">
+  <div class="sh"><div><div class="kicker"><b>Part 3 · Control</b></div><h2>Input-voltage feedforward: 1/V<sub>rms</sub>² keeps the loop gain constant</h2>
+    <div class="terms">Without FF: P<sub>in</sub> = u · (V<sub>rms</sub>/230 V)² &nbsp;⇒&nbsp; a line step is a <b>power step</b>, and loop gain changes ×4 between 115 and 230 V</div></div></div>
+  <div class="body" data-sim="ff"></div>
+  <aside class="notes">
+    <p><b>2 min.</b> Universal input means the same supply must work at 90 V and 265 V, a 3:1 range, so a 9:1 range in V<sub>rms</sub>².</p>
+    <ul>
+      <li>230 → 115 V without FF (red): the same u now gives a quarter of the power; v collapses until the slow integrator catches up, and the loop is 4× slower at low line.</li>
+      <li>With FF (blue): the 1/V² term sees the new line after its filter (30 ms here) and corrects the reference; only a small dip.</li>
+      <li>115 → 230 V without FF: four times the power for a moment, OVP trips and the current stops for a few cycles. Show the current plot.</li>
+    </ul>
+    <p>The filter is the weak point of feedforward: it must be slow, or the 100 Hz content of the rectified voltage distorts the current again.</p>
+  </aside>
+</section>
+
+<!-- ================================================================== PART 4 -->
+
+<section class="slide p1" data-part="1" data-section="Part 4 · Modes and design" data-min="3" data-title="CCM, CrCM and DCM">
+  <div class="sh"><div><div class="kicker"><b>Part 4 · Modes and design</b></div><h2>Three ways to run the inductor</h2></div></div>
+  <div class="body" style="grid-template-rows: 1fr auto; gap: 14px">
+    <div data-sim="modes"></div>
+    <table class="tb modes" data-step="1">
+      <tr><th></th><th>Peak current</th><th>Switching frequency</th><th>Control</th><th>Typical power</th></tr>
+      <tr><td>CCM</td><td>≈ 1.1–1.3 Î</td><td>fixed</td><td>average current mode, two loops</td><td>≳ 300 W (servers, EV chargers)</td></tr>
+      <tr><td>CrCM (BCM, TM)</td><td>2 Î</td><td>varies with v<sub>g</sub> and load</td><td>constant on-time, no current loop; ZCS/valley turn-on</td><td>≲ 300 W (adapters, TVs, LED)</td></tr>
+      <tr><td>DCM</td><td>&gt; 2 Î</td><td>fixed</td><td>constant d: simplest, but distorted</td><td>≲ 100 W</td></tr>
+    </table>
+  </div>
+  <aside class="notes">
+    <p><b>3 min.</b> Same average power in each case; the dashed line is the ideal sine.</p>
+    <ul>
+      <li><b>CCM</b>: small ripple, low RMS, needs the current loop and a diode that switches hard (reverse recovery: part 5).</li>
+      <li><b>CrCM</b>: start each period when the current reaches zero. A constant on-time makes the peak follow |v<sub>g</sub>|, so the average is exactly half of it: PFC with almost no control. Price: 2× peak current, frequency sweeps over a 5:1 range (EMI filter design is harder), turn-on at zero current (no recovery loss). onsemi AND8123: below ~300 W.</li>
+      <li><b>DCM</b> with fixed d: the off-time depends on V − v<sub>g</sub>, so the average current bulges near the peak: THD readout. Fine for small loads, usually with a shaping trick.</li>
+      <li>Click 1: the summary table. Interleaving two CrCM phases (e.g. FAN9611/12) pushes CrCM up to ~600 W: Rana’s talk.</li>
+    </ul>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 4 · Modes and design" data-min="3" data-title="Design example">
+  <div class="sh"><div><div class="kicker"><b>Part 4 · Modes and design</b></div><h2>Design example: 1 kW universal-input CCM boost PFC</h2>
+    <div class="terms">90–265 V<sub>rms</sub> in, V = 400 V out, f<sub>sw</sub> = 65 kHz, ripple 25 % of the peak current, hold-up 10 ms down to 300 V</div></div></div>
+  <div class="body" data-sim="design"></div>
+  <aside class="notes">
+    <p><b>3 min.</b> Five equations; move the sliders and the numbers change. Walk through the default case.</p>
+    <ul>
+      <li><b>Current</b>: worst at low line. 1 kW/0.95 at 90 V: 11.7 A rms, 16.5 A peak.</li>
+      <li><b>Inductor</b>: ripple Δi = V̂(1 − V̂/V)/(L f<sub>sw</sub>) at the low-line peak; 25 % of 16.5 A gives ≈ 320 µH, rated for ≈ 18.6 A without saturating. (At high line the worst ripple is where |v<sub>g</sub>| = V/2, but the current is lower there.)</li>
+      <li><b>Capacitor</b>: hold-up needs ≈ 290 µF; ±2.5 % ripple needs ≈ 400 µF; choose the larger, then a standard value (e.g. 2 × 220 µF) and check the RMS current rating.</li>
+      <li><b>Bridge loss</b>: ≈ 19 W at 90 V, 2 % of the output, the largest single loss at low line. That motivates part 5.</li>
+    </ul>
+    <p>This is the numerical quiz question; the slider values are the ones on the quiz.</p>
+  </aside>
+</section>
+
+<!-- ================================================================== PART 5 -->
+
+<section class="slide p1" data-part="1" data-section="Part 5 · Bridgeless" data-min="2.5" data-title="Where the losses go">
+  <div class="sh"><div><div class="kicker"><b>Part 5 · Bridgeless PFC</b></div><h2>The bridge costs two diode drops all the time</h2>
+    <div class="terms">Conventional: current crosses <b>3</b> semiconductors (2 bridge diodes + switch or diode) · Bridgeless: <b>2</b></div></div></div>
+  <div class="body" data-sim="bridge"></div>
+  <aside class="notes">
+    <p><b>2.5 min.</b> Conduction loss only, illustrative device values.</p>
+    <ul>
+      <li>At 115 V and 1 kW the two bridge diodes alone dissipate about 14 W, about twice the boost switch and diode together.</li>
+      <li><b>Dual-boost bridgeless</b> (Huber et al., 2008): two boost legs, one per half cycle, return path through one slow diode: one drop instead of two. Cost: two inductors (or one split), and worse common-mode noise in some variants.</li>
+      <li><b>Totem pole</b>: replace every diode with a MOSFET. Line-frequency leg in Si (low R<sub>DS(on)</sub>, switches at 50 Hz), high-frequency leg in GaN. Total conduction loss drops to less than half.</li>
+      <li>Sweep the line voltage: at 230 V everything is smaller, the ratios stay.</li>
+    </ul>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 5 · Bridgeless" data-min="3" data-title="Totem-pole operation">
+  <div class="sh"><div><div class="kicker"><b>Part 5 · Bridgeless PFC</b></div><h2>The totem pole: a half bridge at f<sub>sw</sub>, a half bridge at 50 Hz</h2></div></div>
+  <div class="body" data-sim="totem"></div>
+  <aside class="notes">
+    <p><b>3 min.</b> Click the four states, or press <b>P</b> to play a line cycle (the switching is slowed down).</p>
+    <ul>
+      <li><b>Positive half</b>: S4 is on for the whole half cycle, tying the line return to the − rail. Q2 is the boost switch, Q1 the synchronous rectifier (it replaces the boost diode).</li>
+      <li><b>Negative half</b>: S3 on, and Q1 and Q2 swap roles. The duty of Q2 is d in one half and 1 − d in the other.</li>
+      <li>Every device blocks only V = 400 V, and the line current never passes through a diode.</li>
+      <li>Current sensing must be bidirectional (the inductor current is AC now), and the controller must know the polarity of v<sub>g</sub>: digital control (C2000, XMC) is the norm.</li>
+    </ul>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 5 · Bridgeless" data-min="2" data-title="Why GaN or SiC">
+  <div class="sh"><div><div class="kicker"><b>Part 5 · Bridgeless PFC</b></div><h2>Why the fast leg needs GaN or SiC: reverse recovery</h2>
+    <div class="terms">In CCM, every turn-on of the boost switch forces the other switch’s <b>body diode</b> off while it carries current: the loss is <b>f<sub>sw</sub>·Q<sub>rr</sub>·V</b></div></div></div>
+  <div class="body" data-sim="qrr"></div>
+  <aside class="notes">
+    <p><b>2 min.</b> In the conventional boost the diode is a separate SiC Schottky (no recovery). In the totem pole the “diode” is the body diode of the other switch, conducting during the dead time.</p>
+    <ul>
+      <li>Standard superjunction Si body diode: microcoulombs of Q<sub>rr</sub> → over 100 W at 65 kHz. Not usable in CCM. (It is fine in CrCM, where the current is zero at turn-on.)</li>
+      <li>SiC MOSFET: small Q<sub>rr</sub>; GaN HEMT: no body diode, no Q<sub>rr</sub>, only the output capacitance energy E<sub>oss</sub>.</li>
+      <li>Fast-body-diode Si (e.g. Infineon CoolMOS CFD7) is a middle ground: Infineon’s 3.3 kW EVAL_3K3W_TP_PFC_CC runs a CCM totem pole at 65 kHz with it.</li>
+    </ul>
+    <p>The numbers are illustrative; Q<sub>rr</sub> depends strongly on di/dt and junction temperature.</p>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 5 · Bridgeless" data-min="2" data-title="The zero-crossing spike">
+  <div class="sh"><div><div class="kicker"><b>Part 5 · Bridgeless PFC</b></div><h2>The totem pole’s weak spot: the zero crossing</h2>
+    <div class="terms">At the polarity change the slow leg swaps (S4 → S3) and the fast-leg duty jumps from ≈ 1 to ≈ 0: a node swings by <b>400 V</b> → current spike</div></div></div>
+  <div class="body" data-sim="zc"></div>
+  <aside class="notes">
+    <p><b>2 min.</b> Illustrative waveform, not a circuit simulation.</p>
+    <ul>
+      <li>Just before the crossing the new boost switch would start with d ≈ 1 (v<sub>g</sub> ≈ 0) and the slow-leg midpoint jumps from one rail to the other; the parasitic capacitances (slow leg C<sub>oss</sub>, EMI-filter capacitors, the inductor’s own capacitance) charge through the line impedance: a ringing spike.</li>
+      <li><b>Soft start</b>: ramp the duty of the new boost switch from 0 over a few hundred µs (and turn the slow leg on with a short delay). The spike disappears; the price is a small dead band of near-zero current, which shows up as a little distortion.</li>
+      <li>All the reference designs on the next slide implement this in firmware; it is the main control detail that makes the totem pole harder than the classic boost.</li>
+    </ul>
+  </aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Part 5 · Bridgeless" data-min="1.5" data-title="Products and reference designs">
+  <div class="sh"><div><div class="kicker"><b>In industry</b></div><h2>Where PFC is today: controllers and reference designs</h2></div></div>
+  <div class="body" style="grid-template-rows: auto auto; gap: 18px; align-content:start">
+    <table class="tb prod">
+      <tr><th>Design</th><th>What it is</th><th>Why look at it</th></tr>
+      <tr><td>onsemi NCP1654</td><td>CCM boost PFC controller (analog, 65 kHz)</td><td>the classic two-loop CCM controller in one IC</td></tr>
+      <tr><td>onsemi NCP1608</td><td>CrCM boost PFC controller</td><td>constant on-time PFC for &lt; 300 W</td></tr>
+      <tr><td>TI TIDA-010062</td><td>1 kW GaN CCM totem pole + LLC, server/telecom PSU</td><td>80 Plus Titanium, &gt; 98.8 % PFC stage</td></tr>
+      <tr><td>TI TIDA-010203</td><td>4 kW single-phase totem pole, C2000 + GaN</td><td>≥ 99.1 % peak, PF ≈ 0.999</td></tr>
+      <tr><td>Infineon EVAL_2500W_PFC_GAN_A</td><td>2.5 kW CoolGaN totem pole, 90–265 V → 390 V, 65 kHz</td><td>&gt; 99 % efficiency, full design note</td></tr>
+      <tr><td>Infineon EVAL_3K3W_TP_PFC_CC</td><td>3.3 kW CCM totem pole with Si superjunction (CoolMOS)</td><td>the low-cost alternative to GaN</td></tr>
+    </table>
+    <div class="callout">Applications: <b>server and telecom PSUs</b> (80 Plus Titanium), <b>EV on-board chargers</b> (PFC front end), <b>appliances</b> and <b>USB-C adapters</b> (CrCM, now also GaN totem pole). Next step in research: <b>bidirectional GaN switches</b> → see Metin’s Vienna-rectifier talk.</div>
+  </div>
+  <aside class="notes"><p><b>1.5 min.</b> Do not read the table; pick one: TIDA-010062 is the full chain of a server supply (totem-pole PFC + LLC, the instructor’s LLC module). The Infineon 2.5 kW board is the one to ask the lab for if we want a hardware demo. Infineon also has a 240 W GaN totem pole (REF_240W_TP_PFC_GAN) for chargers: the totem pole is moving down in power.</p></aside>
+</section>
+
+<section class="slide p1" data-part="1" data-section="Wrap-up" data-min="1" data-title="Take-aways">
+  <div class="sh"><div><div class="kicker"><b>Wrap-up</b></div><h2>Five things to remember</h2></div></div>
+  <div class="body" style="align-content:center">
+    <div class="take">
+      <div class="ti"><b>1</b><span>A diode bridge + C has poor PF because of <b>distortion</b>, not phase: PF = DF · cos φ<sub>1</sub>.</span></div>
+      <div class="ti"><b>2</b><span>A PFC <b>emulates a resistor</b>; the boost does it with d(t) = 1 − |v<sub>g</sub>|/V.</span></div>
+      <div class="ti"><b>3</b><span>Single-phase power pulsates at <b>2ω</b>: C sets ripple P/(ωCV) and hold-up.</span></div>
+      <div class="ti"><b>4</b><span>Fast current loop, <b>slow voltage loop</b> (10–20 Hz), multiplier and 1/V<sub>rms</sub>² feedforward.</span></div>
+      <div class="ti"><b>5</b><span>Bridgeless <b>totem pole</b> removes the bridge loss; CCM needs <b>GaN/SiC</b> and a careful zero crossing.</span></div>
+    </div>
+  </div>
+  <aside class="notes"><p><b>1 min.</b> One sentence each, then the quiz.</p></aside>
+</section>
+
+<section class="slide title-slide no-chrome" data-part="1" data-section="Wrap-up" data-min="0" data-title="Thank you, questions">
+  <div class="tlogos"><img class="odtu" src="img/odtu_logo.svg" alt="ODTÜ"><img class="pl" src="img/powerlab_logo.png" alt="METU PowerLab"></div>
+  <div class="tcenter">
+    <div class="topic" style="font-size:64px">Thank you</div>
+    <div class="sub" style="font-size:34px">Questions?</div>
+    <div class="by">Slides and models: github.com/KaanDemirkoparan/EE561_Presentation</div>
+  </div>
+  <div class="tfoot"><span>Kaan Demirkoparan · METU PowerLab</span><span>EE561 · Fall 2026</span></div>
+  <aside class="notes"><p>Then hand out the quiz (four questions, closed book).</p></aside>
+</section>
+
+<section class="slide" data-part="1" data-section="Wrap-up" data-min="0" data-title="References">
+  <div class="sh"><div><h2>References</h2></div></div>
+  <div class="body" style="align-content:start">
+    <ul class="small" style="gap:6px">
+      <li>R. W. Erickson and D. Maksimović, <i>Fundamentals of Power Electronics</i>, 2nd ed. Kluwer, 2001, Ch. 16–18.</li>
+      <li>onsemi, <i>Power Factor Correction (PFC) Handbook</i>, HBD853/D, Rev. 5, 2014.</li>
+      <li>onsemi, “Power factor correction stages operating in critical conduction mode,” AND8123/D, Rev. 2, 2014.</li>
+      <li>L. Huber, Y. Jang and M. M. Jovanović, “Performance evaluation of bridgeless PFC boost rectifiers,” <i>IEEE Trans. Power Electron.</i>, vol. 23, no. 3, pp. 1381–1390, May 2008.</li>
+      <li>Z. Chen, P. Davari and H. Wang, “Single-phase bridgeless PFC topology derivation and performance benchmarking,” <i>IEEE Trans. Power Electron.</i>, vol. 35, no. 9, pp. 9239–9250, 2020.</li>
+      <li>IEC 61000-3-2, <i>Electromagnetic compatibility — Limits for harmonic current emissions (equipment input current ≤ 16 A per phase)</i>.</li>
+      <li>Texas Instruments, TIDA-010062 (design guide TIDUET7); TIDA-010203 (TIDUEZ3); PMP20873.</li>
+      <li>Infineon, EVAL_2500W_PFC_GAN_A application note; EVAL_3K3W_TP_PFC_CC application note; REF_240W_TP_PFC_GaN (AN120632).</li>
+      <li>onsemi NCP1654 (AND8322), NCP1608 (AND8396) application notes.</li>
+      <li>Plexim, PLECS demo models: “Bridgeless boost PFC converter”, “Totem-pole bridgeless boost PFC converter”.</li>
+      <li>Deck engine: adapted from the EE561 multilevel-converter decks of S. İdacı and M. A. Evlice.</li>
+    </ul>
+  </div>
+  <aside class="notes"><p>The plots are teaching models (ideal current loop, average models, illustrative device data); say so if asked.</p></aside>
+</section>
+
+</div>
+
+<div id="notes"></div>
+<div id="lecture"></div>
+<div id="toc"></div>
+<div id="black"></div>
+<div id="navbtns"></div>
+<div id="errors" hidden></div>
+
+<script src="js/kit.js"></script>
+<script src="js/sim-line.js"></script>
+<script src="js/sim-ctl.js"></script>
+<script src="js/sim-topo.js"></script>
+<script src="js/deck.js"></script>
+</body>
+</html>

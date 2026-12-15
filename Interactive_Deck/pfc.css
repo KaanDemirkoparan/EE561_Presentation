@@ -1,0 +1,40 @@
+/* pfc.css — additions for the single-phase PFC deck (loaded after deck.css). */
+
+/* roadmap cards on the objectives slide */
+.road { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+.road .rc { border: 1px solid var(--line); border-top: 5px solid var(--ink2); border-radius: 4px; padding: 24px 22px; min-height: 300px; display: flex; flex-direction: column; gap: 8px; }
+.road .rc .n { font: 700 15px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.road .rc .t { font: 700 32px/1.15 var(--font); color: var(--ink); }
+.road .rc p { font-size: 25px; line-height: 1.35; }
+.road .rc.acc { border-top-color: var(--accent); }
+
+/* design calculator */
+.dcalc { display: flex; flex-direction: column; gap: 4px; align-self: center; }
+.drow { display: grid; grid-template-columns: 190px 1fr 210px; gap: 18px; align-items: baseline; padding: 11px 6px; border-bottom: 1px solid var(--line); }
+.drow .dl { font: 700 22px/1.2 var(--font); color: var(--ink); }
+.drow .de { font: 22px/1.3 var(--math); color: var(--ink2); }
+.drow .dv { font: 700 26px/1.1 var(--font); color: var(--accent); text-align: right; white-space: nowrap; }
+
+/* formula column next to a sim */
+.fcol { display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+.fcol .eq { font-size: 30px; }
+
+/* mode comparison table */
+table.modes td, table.modes th { padding: 7px 10px; }
+table.modes td:first-child { font-weight: 700; color: var(--ink); }
+
+/* product table */
+table.prod { font-size: 19px; }
+table.prod td { padding: 7px 10px; }
+table.prod td:first-child { white-space: nowrap; font-weight: 700; color: var(--ink); }
+
+/* take-away list */
+.take { display: flex; flex-direction: column; gap: 18px; }
+.take .ti { display: grid; grid-template-columns: 54px 1fr; gap: 18px; align-items: baseline; font-size: 28px; line-height: 1.32; color: var(--ink2); }
+.take .ti > b:first-child { font: 700 40px/1 var(--font); color: var(--accent); text-align: right; }
+
+/* small schematic inside the boost slide */
+.schbox { border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; min-height: 0; display: flex; }
+.schbox svg { width: 100%; height: 100%; }
+.schbox .sch .lbl { font-size: 24px; }
+.schbox .sch .lbl.sm { font-size: 20px; }
