@@ -3,7 +3,8 @@
 METU EE561 Advanced Static Power Conversion, Fall 2026 · **Kaan Demirkoparan**
 
 Module home page: <https://kaandemirkoparan.github.io/EE561_Presentation/>
-Slides: <https://kaandemirkoparan.github.io/EE561_Presentation/Interactive_Deck/>
+
+Presentation: <https://kaandemirkoparan.github.io/EE561_Presentation/Interactive_Deck/>
 
 The slides open in the browser (Chrome or Edge) and run offline: arrow keys to advance, `F` for full screen, `O` for the slide index, `N` for speaker notes and the clock, `L` for reading notes. Every plot is computed live in the browser.
 
